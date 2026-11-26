@@ -16,6 +16,7 @@ export const MORE_CAR_CATEGORIES = [
   { slug: 'utilitario', label: 'Utilitário', image: '' },
   { slug: 'furgao', label: 'Furgão', image: '' },
   { slug: 'van', label: 'Van', image: '' },
+  { slug: 'coupe', label: 'Cupê', image: '' },
 ]
 
 // Todos os tipos de carro (interesse do cliente)

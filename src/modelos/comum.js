@@ -20,6 +20,7 @@ const PLURAL = {
   utilitario: 'Utilitários',
   furgao: 'Furgões',
   van: 'Vans',
+  coupe: 'Cupês',
   moto: 'Motos',
   caminhao: 'Caminhões',
   jetski: 'Jet skis',
