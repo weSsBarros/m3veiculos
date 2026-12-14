@@ -55,7 +55,7 @@ test('categorias da loja na ordem do site, só as que têm carro, com a contagem
   assert.deepEqual(categoryCounts(CARS).map((c) => [c.slug, c.label, c.count]), [
     ['hatch', 'Hatches', 2],
     ['suv', 'SUVs', 1],
-    ['picape', 'Picapes', 1],
+    ['picape', 'Picapes/\u200bCamionetes', 1],
     ['moto', 'Motos', 1],
   ])
 })

@@ -16,7 +16,7 @@ const PLURAL = {
   hatch: 'Hatches',
   sedan: 'Sedãs',
   suv: 'SUVs',
-  picape: 'Picapes',
+  picape: 'Picapes/\u200bCamionetes',
   utilitario: 'Utilitários',
   furgao: 'Furgões',
   van: 'Vans',

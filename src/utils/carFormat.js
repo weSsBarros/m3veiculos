@@ -6,7 +6,7 @@ export const CATEGORIES = [
   { slug: 'suv', label: 'SUV', image: '/categorias/suv.webp' },
   { slug: 'sedan', label: 'Sedan', image: '/categorias/sedan.webp' },
   { slug: 'hatch', label: 'Hatch', image: '/categorias/hatch.webp' },
-  { slug: 'picape', label: 'Picape', image: '/categorias/picape.webp' },
+  { slug: 'picape', label: 'Picape/Camionete', image: '/categorias/picape.webp' },
 ]
 
 // Utilitário, furgão e van (17/11/2026): contam como carro (portas, tabela FIPE
