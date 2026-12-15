@@ -9,6 +9,8 @@ import { downloadContractTemplateFile } from '../lib/contractTemplatesApi.js'
 
 // O retrato dos dados guardado no momento da geração (histórico em "contracts")
 function savedParts(contract) {
+  // Pagamentos e carro da troca vão dentro do retrato do veículo (contrato de antes não tem)
+  const { paymentParts = [], tradeIn = null, ...vehicle } = contract.vehicle || {}
   const sale = {
     price: contract.salePrice,
     paymentMethod: contract.paymentMethod,
@@ -18,8 +20,10 @@ function savedParts(contract) {
     notes: contract.notes,
     // Financiamento da loja usado no contrato (seção 99)
     financing: contract.financing || null,
+    paymentParts,
+    tradeIn,
   }
-  return { company: contract.company, buyer: contract.buyer, vehicle: contract.vehicle, sale }
+  return { company: contract.company, buyer: contract.buyer, vehicle, sale }
 }
 
 function baseName(contract) {

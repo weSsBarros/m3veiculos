@@ -45,6 +45,21 @@ const CONTRACT_PAYMENT = [{ ...EMPTY_PART, method: 'a_vista' }]
 const EMPTY_SALE = { price: '', paymentDetails: '', date: new Date().toISOString().slice(0, 10), city: '', notes: '' }
 const moneyInput = (value) => (value != null && value !== '' ? String(value).replace('.', ',') : '')
 
+function vehicleFromCar(car) {
+  return {
+    brand: car.brand,
+    model: car.model,
+    version: car.version,
+    year: car.year,
+    modelYear: car.modelYear,
+    color: car.color,
+    km: car.km,
+    plate: car.plate || '',
+    chassis: car.chassis || '',
+    renavam: car.renavam || '',
+  }
+}
+
 // Formas de pagamento a partir do financiamento da loja (carro sem venda registrada)
 function partsFromFinancing(financing) {
   const parts = []
@@ -83,6 +98,8 @@ export default function AdminContracts() {
   // Formas de pagamento (14/10/2026: várias por venda; utils/salePayments.js)
   // Sem venda registrada, o contrato começa "à vista" (como antes)
   const [payParts, setPayParts] = useState(CONTRACT_PAYMENT)
+  // Carro da troca ligado à venda (placa, chassi, cor... nos marcadores troca_*)
+  const [tradeInCar, setTradeInCar] = useState(null)
   // Texto editado antes de emitir: parágrafos do modelo do sistema (customText,
   // com o texto de quando começou, para avisar se os dados mudarem depois) ou o
   // Word do modelo próprio (editedDocx); pergunta de salvar como modelo novo
@@ -196,20 +213,10 @@ export default function AdminContracts() {
     setFinancingId(preferFinancing?.id || '')
     const car = cars.find((c) => c.id === carId)
     if (!car) return
-    setVehicle({
-      brand: car.brand,
-      model: car.model,
-      version: car.version,
-      year: car.year,
-      modelYear: car.modelYear,
-      color: car.color,
-      km: car.km,
-      plate: car.plate || '',
-      chassis: car.chassis || '',
-      renavam: car.renavam || '',
-    })
+    setVehicle(vehicleFromCar(car))
     setSale((prev) => ({ ...prev, price: car.price ?? '' }))
     setPayParts(CONTRACT_PAYMENT)
+    setTradeInCar(null)
     if (car.customerId) handleSelectCustomer(car.customerId)
     // Carro já vendido: valor, data, formas de pagamento e o carro da troca vêm da venda;
     // com financiamento da loja, as parcelas dele (quem cuida do financeiro dos clientes)
@@ -233,6 +240,7 @@ export default function AdminContracts() {
         const parts = fromSale.length === 1 && !fromSale[0].amount && !found.paymentMethod ? [] : fromSale
         if (found.tradeInCarId || found.tradeInValue) {
           const t = cars.find((c) => c.id === found.tradeInCarId)
+          if (t) setTradeInCar(vehicleFromCar(t))
           const description = t ? [t.brand, t.model, t.version, t.modelYear, t.plate ? `placa ${t.plate.toUpperCase()}` : ''].filter(Boolean).join(' ') : ''
           parts.push({ ...EMPTY_PART, method: 'troca', amount: found.tradeInValue != null ? String(found.tradeInValue).replace('.', ',') : '', note: description })
         }
@@ -290,11 +298,13 @@ export default function AdminContracts() {
         ...sale,
         paymentMethod: paymentText,
         paymentParts,
+        // Só enquanto a troca estiver nas formas de pagamento
+        tradeIn: paymentParts.some((p) => p.method === 'troca') ? tradeInCar : null,
         price: parseIntBR(sale.price) || 0,
         financing: includeFinancing && selectedFinancing && documentType !== 'recibo' ? financingSnapshot(selectedFinancing) : null,
       },
     }),
-    [company, buyer, vehicle, sale, paymentText, paymentParts, includeFinancing, selectedFinancing, documentType]
+    [company, buyer, vehicle, sale, paymentText, paymentParts, tradeInCar, includeFinancing, selectedFinancing, documentType]
   )
 
   const isReceipt = documentType === 'recibo'
@@ -368,7 +378,8 @@ export default function AdminContracts() {
       documentType,
       company,
       buyer,
-      vehicle,
+      // Retrato: o "Baixar" do histórico e a assinatura saem com os mesmos pagamentos e troca
+      vehicle: { ...vehicle, paymentParts, tradeIn: contractData.sale.tradeIn },
       salePrice: parseIntBR(sale.price),
       paymentMethod: paymentText,
       paymentDetails: sale.paymentDetails,

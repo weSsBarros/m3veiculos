@@ -1,6 +1,7 @@
 import { formatCurrency } from './carFormat.js'
 import { paymentTags } from './salePayments.js'
 import { financingTags } from './financingContract.js'
+import { personTypeOf } from './customerDocument.js'
 
 function formatDateExtended(isoDate) {
   if (!isoDate) return ''
@@ -27,6 +28,7 @@ export const CONTRACT_TEMPLATE_TAGS = [
   { tag: 'cliente_endereco', label: 'Endereço do cliente' },
   { tag: 'cliente_telefone', label: 'Telefone do cliente' },
   { tag: 'cliente_email', label: 'E-mail do cliente' },
+  { tag: 'cliente_empresa', label: 'Só se o cliente for empresa (CNPJ): use {#cliente_empresa}texto{/cliente_empresa}' },
   { tag: 'carro_marca', label: 'Marca do carro' },
   { tag: 'carro_modelo', label: 'Modelo do carro' },
   { tag: 'carro_versao', label: 'Versão do carro' },
@@ -47,6 +49,13 @@ export const CONTRACT_TEMPLATE_TAGS = [
   { tag: 'pagamento_cartao', label: 'Pago no cartão de crédito' },
   { tag: 'veiculo_troca', label: 'Veículo recebido na troca' },
   { tag: 'valor_troca', label: 'Valor do veículo na troca' },
+  // Carro da troca ligado à venda (15/12/2026)
+  { tag: 'troca_modelo', label: 'Carro da troca: marca, modelo e versão' },
+  { tag: 'troca_ano', label: 'Carro da troca: ano/modelo' },
+  { tag: 'troca_cor', label: 'Carro da troca: cor' },
+  { tag: 'troca_placa', label: 'Carro da troca: placa' },
+  { tag: 'troca_chassi', label: 'Carro da troca: chassi' },
+  { tag: 'troca_renavam', label: 'Carro da troca: Renavam' },
   // Venda parcelada pela loja (17/11/2026): o financiamento do Financeiro dos clientes
   { tag: 'financiamento_entrada', label: 'Financiamento da loja: entrada' },
   { tag: 'financiamento_valor', label: 'Financiamento da loja: valor financiado' },
@@ -62,6 +71,7 @@ export const CONTRACT_TEMPLATE_TAGS = [
   { tag: 'financiamento_multa', label: 'Financiamento da loja: multa por atraso (%)' },
   { tag: 'financiamento_juros_atraso', label: 'Financiamento da loja: juros por atraso (% ao mês)' },
   { tag: 'financiamento_tabela', label: 'Financiamento da loja: tabela das parcelas (uma por linha)' },
+  { tag: 'financiamento_tabela_extenso', label: 'Financiamento da loja: parcelas com valor e vencimento por extenso (uma por linha)' },
   { tag: 'data_venda', label: 'Data da venda (por extenso)' },
   { tag: 'cidade', label: 'Cidade/UF do contrato' },
   { tag: 'observacoes', label: 'Observações adicionais' },
@@ -96,6 +106,7 @@ export const CONTRACT_SAMPLE_DATA = {
   cliente_endereco: 'Rua Exemplo, 10, Bairro Exemplo',
   cliente_telefone: '(98) 90000-0001',
   cliente_email: 'maria@exemplo.com',
+  cliente_empresa: '',
   carro_marca: 'Toyota',
   carro_modelo: 'Corolla',
   carro_versao: 'XEi 2.0',
@@ -115,6 +126,12 @@ export const CONTRACT_SAMPLE_DATA = {
   pagamento_cartao: '',
   veiculo_troca: 'VW Gol 1.0 2015, placa XYZ9A87',
   valor_troca: 'R$ 15.000,00',
+  troca_modelo: 'VW Gol 1.0',
+  troca_ano: '2014/2015',
+  troca_cor: 'Branco',
+  troca_placa: 'XYZ9A87',
+  troca_chassi: '9BW000000F0000000',
+  troca_renavam: '00000000001',
   financiamento_entrada: 'R$ 20.000,00',
   financiamento_valor: 'R$ 78.900,00',
   financiamento_parcelas: '3',
@@ -129,6 +146,7 @@ export const CONTRACT_SAMPLE_DATA = {
   financiamento_multa: '2',
   financiamento_juros_atraso: '1',
   financiamento_tabela: '1ª parcela: R$ 26.300,00, vence em 05/11/2026\n2ª parcela: R$ 26.300,00, vence em 05/12/2026\n3ª parcela: R$ 26.300,00, vence em 05/01/2027',
+  financiamento_tabela_extenso: '1. R$ 26.300,00 (vinte e seis mil e trezentos reais), vencimento: 5 de novembro de 2026;\n2. R$ 26.300,00 (vinte e seis mil e trezentos reais), vencimento: 5 de dezembro de 2026;\n3. R$ 26.300,00 (vinte e seis mil e trezentos reais), vencimento: 5 de janeiro de 2027;',
   data_venda: '5 de outubro de 2026',
   cidade: 'São Luís/MA',
   observacoes: 'Exemplo de observação.',
@@ -146,6 +164,18 @@ export const CONTRACT_SAMPLE_DATA = {
 // Prévia com tudo vazio: mostra as linhas em branco e o que some sem dado
 export const CONTRACT_EMPTY_DATA = Object.fromEntries(CONTRACT_TEMPLATE_TAGS.map((t) => [t.tag, '']))
 
+// Carro recebido na troca (sale.tradeIn): vazio quando a venda não tem carro ligado
+function tradeInTags(car) {
+  return {
+    troca_modelo: [car?.brand, car?.model, car?.version].filter(Boolean).join(' '),
+    troca_ano: String(car?.modelYear || car?.year || ''),
+    troca_cor: car?.color || '',
+    troca_placa: car?.plate || '',
+    troca_chassi: car?.chassis || '',
+    troca_renavam: car?.renavam || '',
+  }
+}
+
 export function buildContractTemplateData({ company, buyer, vehicle, sale }) {
   return {
     loja_nome: company.name || '',
@@ -161,6 +191,8 @@ export function buildContractTemplateData({ company, buyer, vehicle, sale }) {
     cliente_endereco: buyer.address || '',
     cliente_telefone: buyer.phone || '',
     cliente_email: buyer.email || '',
+    // Só liga o trecho no modelo. 2 letras: o "salvar como modelo" ignora valores curtos
+    cliente_empresa: personTypeOf(buyer.document || '') === 'pj' ? 'PJ' : '',
     carro_marca: vehicle.brand || '',
     carro_modelo: vehicle.model || '',
     carro_versao: vehicle.version || '',
@@ -176,6 +208,7 @@ export function buildContractTemplateData({ company, buyer, vehicle, sale }) {
     detalhes_pagamento: sale.paymentDetails || '',
     // Valor de cada forma de pagamento (sale.paymentParts: utils/salePayments.js)
     ...paymentTags(sale.paymentParts || []),
+    ...tradeInTags(sale.tradeIn),
     // Financiamento da loja (sale.financing: utils/financingContract.js financingSnapshot)
     ...financingTags(sale.financing || null),
     data_venda: formatDateExtended(sale.date),

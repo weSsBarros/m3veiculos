@@ -1,5 +1,6 @@
 import { formatCurrencyCents } from './carFormat.js'
 import { round2 } from './financing.js'
+import { valorExtenso } from './valorExtenso.js'
 
 // Contrato da venda parcelada pela loja (pedido de 17/11/2026): as condições do
 // financiamento próprio (Financeiro dos clientes) entram no contrato. O contrato guarda
@@ -7,6 +8,7 @@ import { round2 } from './financing.js'
 // mesmo depois de pagar, ajustar ou refazer as parcelas.
 
 const dateBR = (iso) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR') : '')
+const dateLongBR = (iso) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 const money = (value) => (value != null && value !== '' && !Number.isNaN(Number(value)) ? formatCurrencyCents(Number(value)) : '')
 const percent = (value) =>
   value != null && value !== '' && !Number.isNaN(Number(value))
@@ -52,6 +54,11 @@ export function installmentLines(snapshot) {
   return (snapshot?.installments || []).map((i) => `${i.number}ª parcela: ${money(i.amount)}, vence em ${dateBR(i.dueDate)}`)
 }
 
+// "1. R$ 14.000,00 (quatorze mil reais), vencimento: 10 de dezembro de 2026;" (uma por linha)
+export function installmentLongLines(snapshot) {
+  return (snapshot?.installments || []).map((i) => `${i.number}. ${money(i.amount)} (${valorExtenso(i.amount)}), vencimento: ${dateLongBR(i.dueDate)};`)
+}
+
 export const FINANCING_TAG_KEYS = [
   'financiamento_entrada',
   'financiamento_valor',
@@ -67,6 +74,7 @@ export const FINANCING_TAG_KEYS = [
   'financiamento_multa',
   'financiamento_juros_atraso',
   'financiamento_tabela',
+  'financiamento_tabela_extenso',
 ]
 
 // Marcadores do modelo .docx (vazios quando o contrato não tem financiamento da loja:
@@ -90,6 +98,7 @@ export function financingTags(snapshot) {
     financiamento_multa: percent(snapshot.lateFeePercent),
     financiamento_juros_atraso: percent(snapshot.lateInterestPercent),
     financiamento_tabela: installmentLines(snapshot).join('\n'),
+    financiamento_tabela_extenso: installmentLongLines(snapshot).join('\n'),
   }
 }
 
